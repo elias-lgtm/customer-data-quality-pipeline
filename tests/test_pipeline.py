@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline import ingest
+from pipeline import ingest, main
 
 
 FIELDNAMES = [
@@ -150,3 +150,16 @@ def test_missing_required_columns_raises(tmp_path: Path):
 
     with pytest.raises(ValueError, match="Missing required CSV columns"):
         ingest(source, tmp_path / "out")
+
+
+def test_cli_reports_missing_input_file_clearly(tmp_path: Path, capsys):
+    missing_source = tmp_path / "does-not-exist.csv"
+
+    with pytest.raises(SystemExit) as error:
+        main([str(missing_source), "--output-dir", str(tmp_path / "out")])
+
+    captured = capsys.readouterr()
+    assert error.value.code == 2
+    assert "error:" in captured.err
+    assert "does-not-exist.csv" in captured.err
+    assert not (tmp_path / "out").exists()
