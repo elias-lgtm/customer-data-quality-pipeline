@@ -1,0 +1,9 @@
+[project]
+name = "customer-data-quality-pipeline"
+version = "1.0.0"
+description = "Validated CSV ingestion, normalization, deduplication and quarantine pipeline"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2.7,<3.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<9.0"]

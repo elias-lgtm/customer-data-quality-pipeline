@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Travel Planner",
+    "slug": "travel-planner-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#f4f7fb"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#f4f7fb"
+      }
+    }
+  }
+}

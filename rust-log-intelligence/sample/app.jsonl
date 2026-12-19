@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-01T09:00:00Z","level":"INFO","service":"api","message":"server started"}
+{"timestamp":"2026-12-01T09:01:12Z","level":"WARN","service":"payments","message":"retry scheduled","trace_id":"trace-a"}
+{"timestamp":"2026-12-01T09:02:15Z","level":"ERROR","service":"payments","message":"gateway timeout","trace_id":"trace-b"}
+{"timestamp":"2026-12-01T09:02:18Z","level":"ERROR","service":"payments","message":"gateway timeout","trace_id":"trace-c"}
+{"timestamp":"2026-12-01T09:03:00Z","level":"INFO","service":"worker","message":"queue drained"}
+not-a-json-line

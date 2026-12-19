@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if isOwner(userId);
+
+      match /children/{childId} {
+        allow create: if isOwner(userId)
+          && request.resource.data.guardianUid == userId;
+        allow read, update, delete: if isOwner(userId);
+
+        match /{subcollection}/{documentId} {
+          allow read, create, update, delete: if isOwner(userId);
+        }
+      }
+    }
+
+    match /vaccineScheduleTemplates/{templateId} {
+      allow read: if signedIn();
+      allow create, update, delete: if signedIn()
+        && request.auth.token.admin == true;
+    }
+  }
+}
