@@ -37,7 +37,6 @@ class CustomerRecord(BaseModel):
 
 
 def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
-    output_dir.mkdir(parents=True, exist_ok=True)
     accepted: list[CustomerRecord] = []
     rejected: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
@@ -65,6 +64,8 @@ def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
                 reason = str(error)
                 reasons[reason] += 1
                 rejected.append({"line": line_number, "reason": reason, "row": raw})
+
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     clean_path = output_dir / "customers_clean.csv"
     with clean_path.open("w", encoding="utf-8", newline="") as target:
@@ -97,12 +98,16 @@ def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
     return report
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Validate and clean a customer CSV file.")
     parser.add_argument("input_csv", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
-    args = parser.parse_args()
-    print(json.dumps(ingest(args.input_csv, args.output_dir), indent=2))
+    args = parser.parse_args(argv)
+    try:
+        report = ingest(args.input_csv, args.output_dir)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
