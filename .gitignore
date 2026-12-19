@@ -1,5 +1,21 @@
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
-.venv/
-output/
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Build and packaging artifacts
+build/
+dist/
+*.egg-info/
+
+# Local outputs and environment files
+output/
+.env
+.env.*
+!.env.example
