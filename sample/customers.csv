@@ -1,0 +1,6 @@
+customer_id,full_name,email,joined_on,lifetime_value
+C-1001,Ada Lovelace,ada@example.com,2024-01-15,1250.75
+C-1002,Grace Hopper,grace@example.com,2023-11-03,845.00
+C-1003,Alan Turing,alan@example.com,2025-02-10,0.00
+C-1001,Duplicate Customer,duplicate@example.com,2024-01-15,10.00
+C-1004,Invalid Email,not-an-email,2024-04-22,35.00
