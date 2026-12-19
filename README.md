@@ -22,7 +22,8 @@ This project demonstrates practical data validation, defensive input handling, f
 - **Validation:** required fields, email format, ISO dates, and non-negative decimal lifetime values.
 - **Normalization:** trims surrounding whitespace, converts customer IDs to uppercase, and lowercases email addresses.
 - **Duplicate detection:** checks customer IDs and email addresses without case sensitivity after normalization.
-- **Quarantine:** preserves rejected input rows with an explanation for review.
+- **CSV structure checks:** rejects duplicate header names and rows containing more values than the header.
+- **Quarantine:** preserves rejected input rows with an explanation for review. Validation reasons avoid repeating rejected field values, but the quarantined original row can still contain personal data and must be protected.
 - **Reporting:** records input, accepted, and rejected row counts, plus rejection reasons.
 - **Automated checks:** pytest test suite and GitHub Actions workflow on pushes and pull requests to `main`.
 
