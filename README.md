@@ -1,41 +1,136 @@
 # Customer Data Quality & ELT Pipeline
 
-A Python command-line data pipeline that validates a customer CSV, normalizes identifiers and email addresses, detects duplicate records, quarantines invalid rows, and writes a quality report.
+[![Tests](https://github.com/elias-lgtm/customer-data-quality-pipeline/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/elias-lgtm/customer-data-quality-pipeline/actions/workflows/tests.yml)
 
-## Features
-- Typed record validation with Pydantic
-- Email and identifier normalization
-- Required-column checks
-- Duplicate customer ID and email detection
-- Clean CSV output
-- Rejected-row quarantine with line numbers and reasons
-- JSON quality metrics report
-- Automated tests with pytest
+A Python command-line batch pipeline for validating and cleaning customer CSV data. It normalizes customer identifiers and email addresses, detects duplicate records, separates invalid rows for review, and produces a machine-readable data-quality report.
 
-## Run
-Python 3.10+.
+This project demonstrates practical data validation, defensive input handling, file processing, automated testing, and continuous integration.
+
+## What it does
+
+1. Reads customer records from a CSV file.
+2. Checks that required columns are present.
+3. Validates field values and data types with Pydantic.
+4. Normalizes customer IDs and email addresses.
+5. Detects duplicate customer IDs and email addresses.
+6. Writes valid records to a clean CSV.
+7. Stores rejected records with their original line numbers and rejection reasons.
+8. Generates a JSON summary of the results.
+
+## Key features
+
+- **Validation:** required fields, email format, ISO dates, and non-negative decimal lifetime values.
+- **Normalization:** trims surrounding whitespace, converts customer IDs to uppercase, and lowercases email addresses.
+- **Duplicate detection:** checks customer IDs and email addresses without case sensitivity after normalization.
+- **Quarantine:** preserves rejected input rows with an explanation for review.
+- **Reporting:** records input, accepted, and rejected row counts, plus rejection reasons.
+- **Automated checks:** pytest test suite and GitHub Actions workflow on pushes and pull requests to `main`.
+
+## Project structure
+
+```text
+customer-data-quality-pipeline/
+├── sample/
+│   └── customers.csv
+├── tests/
+│   └── test_pipeline.py
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── pipeline.py
+├── pyproject.toml
+└── README.md
+```
+
+## Requirements
+
+- Python 3.10 or newer
+- pip
+
+## Run locally
+
+Clone the repository and enter the project directory:
+
+```bash
+git clone https://github.com/elias-lgtm/customer-data-quality-pipeline.git
+cd customer-data-quality-pipeline
+```
+
+Create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
-python pipeline.py sample/customers.csv --output-dir output
-pytest -q
 ```
 
-## Input columns
-`customer_id,full_name,email,joined_on,lifetime_value`
+Windows PowerShell:
 
-The date must use ISO format `YYYY-MM-DD`; lifetime value must be a non-negative decimal.
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-## Outputs
-- `customers_clean.csv`
-- `customers_quarantine.json`
-- `quality_report.json`
+macOS/Linux:
 
-## Scope
-This is a small batch-ETL portfolio project. It does not connect to a production warehouse, orchestrator, or PII vault. Use synthetic data in demonstrations and define retention/access controls before processing real customer data.
+```bash
+source .venv/bin/activate
+```
+
+Install the project and development dependencies:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+Run the sample pipeline:
+
+```bash
+python pipeline.py sample/customers.csv --output-dir output
+```
+
+Run the automated tests:
+
+```bash
+python -m pytest -v
+```
+
+## Input format
+
+The input CSV must contain these columns:
+
+```csv
+customer_id,full_name,email,joined_on,lifetime_value
+```
+
+- `customer_id`: non-empty identifier.
+- `full_name`: customer name.
+- `email`: valid email address.
+- `joined_on`: date in `YYYY-MM-DD` format.
+- `lifetime_value`: non-negative decimal value.
+
+A small synthetic input file is provided at `sample/customers.csv`.
+
+## Generated outputs
+
+The pipeline creates the output directory if needed and writes:
+
+| File | Purpose |
+|---|---|
+| `customers_clean.csv` | Validated and normalized customer records |
+| `customers_quarantine.json` | Rejected rows, source line numbers, and reasons |
+| `quality_report.json` | Input, accepted, and rejected counts with rejection-reason metrics |
+
+If the input file cannot be read or required columns are missing, the command reports a clear error instead of proceeding with output generation.
+
+## Testing and continuous integration
+
+The test suite covers valid-row normalization, duplicate customer IDs, duplicate emails, invalid field values, missing required columns, and a missing input file at the command line.
+
+GitHub Actions runs the tests automatically when code is pushed to `main` or a pull request targets `main`. The status badge at the top links to the workflow runs.
+
+## Scope and limitations
+
+This is a portfolio-scale batch ETL project. It is not a production data platform: it does not connect to a data warehouse, schedule jobs, or provide a PII vault. The sample data is synthetic. Before using a pipeline like this with real customer information, add appropriate access controls, secure storage, logging practices, and data-retention policies.
 
 ## Author
-Elias Abdu — https://github.com/elias-lgtm
+
+**Elias Abdu**  
+GitHub: [@elias-lgtm](https://github.com/elias-lgtm)
