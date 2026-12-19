@@ -144,6 +144,59 @@ def test_pipeline_quarantines_invalid_customer_values(
     assert quarantine[0]["line"] == 2
 
 
+def test_validation_reason_does_not_repeat_rejected_input(tmp_path: Path):
+    source = tmp_path / "customers.csv"
+    private_value = "private-customer-value@example.invalid"
+    write_customers_csv(source, [customer(email=private_value)])
+
+    ingest(source, tmp_path / "out")
+
+    quarantine_text = (tmp_path / "out" / "customers_quarantine.json").read_text(
+        encoding="utf-8"
+    )
+    report_text = (tmp_path / "out" / "quality_report.json").read_text(
+        encoding="utf-8"
+    )
+
+    assert private_value in quarantine_text  # Original row is retained for review.
+    assert private_value not in report_text
+    quarantine = json.loads(quarantine_text)
+    assert private_value not in quarantine[0]["reason"]
+
+
+def test_pipeline_quarantines_rows_with_extra_values(tmp_path: Path):
+    source = tmp_path / "customers.csv"
+    source.write_text(
+        "customer_id,full_name,email,joined_on,lifetime_value\n"
+        "C-01,Ada Lovelace,ada@example.com,2024-01-15,125.50,unexpected\n",
+        encoding="utf-8",
+    )
+
+    report = ingest(source, tmp_path / "out")
+
+    assert report["accepted_rows"] == 0
+    assert report["rejected_rows"] == 1
+    quarantine = json.loads(
+        (tmp_path / "out" / "customers_quarantine.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert "more values than the header" in quarantine[0]["reason"]
+
+
+def test_duplicate_csv_headers_are_rejected_before_processing(tmp_path: Path):
+    source = tmp_path / "duplicate-headers.csv"
+    source.write_text(
+        "customer_id,full_name,email,joined_on,lifetime_value,email\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="duplicate column names"):
+        ingest(source, tmp_path / "out")
+
+    assert not (tmp_path / "out").exists()
+
+
 def test_missing_required_columns_raises(tmp_path: Path):
     source = tmp_path / "bad.csv"
     source.write_text("id,name\n1,Ada\n", encoding="utf-8")
