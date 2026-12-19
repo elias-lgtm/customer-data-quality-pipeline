@@ -146,7 +146,7 @@ def test_pipeline_quarantines_invalid_customer_values(
 
 def test_validation_reason_does_not_repeat_rejected_input(tmp_path: Path):
     source = tmp_path / "customers.csv"
-    private_value = "private-customer-value@example.invalid"
+    private_value = "private-customer-value-not-an-email"
     write_customers_csv(source, [customer(email=private_value)])
 
     ingest(source, tmp_path / "out")
