@@ -6,7 +6,7 @@ import json
 import re
 from collections import Counter
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +36,15 @@ class CustomerRecord(BaseModel):
         return value.upper()
 
 
+def _validation_reason(error: ValidationError) -> str:
+    """Format validation errors without copying rejected input values."""
+    details = error.errors(include_input=False)
+    return "; ".join(
+        f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}"
+        for item in details
+    )
+
+
 def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
     accepted: list[CustomerRecord] = []
     rejected: list[dict[str, Any]] = []
@@ -45,22 +54,35 @@ def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
 
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
+        fieldnames = reader.fieldnames or []
         required = {"customer_id", "full_name", "email", "joined_on", "lifetime_value"}
-        if not required.issubset(set(reader.fieldnames or [])):
-            missing = sorted(required - set(reader.fieldnames or []))
+
+        if len(fieldnames) != len(set(fieldnames)):
+            raise ValueError("CSV contains duplicate column names")
+
+        if not required.issubset(set(fieldnames)):
+            missing = sorted(required - set(fieldnames))
             raise ValueError(f"Missing required CSV columns: {', '.join(missing)}")
 
         for line_number, raw in enumerate(reader, start=2):
             try:
+                if None in raw:
+                    raise ValueError("row contains more values than the header")
+
                 record = CustomerRecord.model_validate(raw)
                 if record.customer_id in seen_ids:
                     raise ValueError("duplicate customer_id")
                 if record.email in seen_emails:
                     raise ValueError("duplicate email")
+
                 seen_ids.add(record.customer_id)
                 seen_emails.add(record.email)
                 accepted.append(record)
-            except (ValidationError, ValueError, InvalidOperation) as error:
+            except ValidationError as error:
+                reason = _validation_reason(error)
+                reasons[reason] += 1
+                rejected.append({"line": line_number, "reason": reason, "row": raw})
+            except ValueError as error:
                 reason = str(error)
                 reasons[reason] += 1
                 rejected.append({"line": line_number, "reason": reason, "row": raw})
@@ -103,10 +125,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("input_csv", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
     args = parser.parse_args(argv)
+
     try:
         report = ingest(args.input_csv, args.output_dir)
     except (OSError, ValueError) as error:
         parser.error(str(error))
+
     print(json.dumps(report, indent=2))
 
 
