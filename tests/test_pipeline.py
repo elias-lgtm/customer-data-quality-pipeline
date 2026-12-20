@@ -123,6 +123,7 @@ def test_pipeline_quarantines_duplicate_email_case_insensitively(tmp_path: Path)
         ("email", "not-an-email"),
         ("joined_on", "15-01-2024"),
         ("lifetime_value", "-10.00"),
+        ("lifetime_value", "12.345"),
     ],
 )
 def test_pipeline_quarantines_invalid_customer_values(
@@ -236,3 +237,17 @@ def test_cli_reports_missing_input_file_clearly(tmp_path: Path, capsys):
     assert "error:" in captured.err
     assert "does-not-exist.csv" in captured.err
     assert not (tmp_path / "out").exists()
+
+
+def test_pipeline_reads_utf8_bom_csv(tmp_path: Path):
+    source = tmp_path / "customers-with-bom.csv"
+    source.write_text(
+        "\ufeffcustomer_id,full_name,email,joined_on,lifetime_value\n"
+        "C-01,Ada Lovelace,ada@example.com,2024-01-15,125.50\n",
+        encoding="utf-8",
+    )
+
+    report = ingest(source, tmp_path / "out")
+
+    assert report["accepted_rows"] == 1
+    assert report["rejected_rows"] == 0
