@@ -1,6 +1,7 @@
 import csv
 import json
 from pathlib import Path
+
 import pytest
 
 from pipeline import ingest, main
