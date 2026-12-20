@@ -252,3 +252,35 @@ def test_pipeline_reads_utf8_bom_csv(tmp_path: Path):
 
     assert report["accepted_rows"] == 1
     assert report["rejected_rows"] == 0
+
+
+
+def test_pipeline_rejects_malformed_csv_quoting(tmp_path: Path):
+    source = tmp_path / "malformed.csv"
+    source.write_text(
+        'customer_id,full_name,email,joined_on,lifetime_value\n'
+        'C-01,"Ada Lovelace,ada@example.com,2024-01-15,125.50\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Invalid CSV format"):
+        ingest(source, tmp_path / "out")
+
+    assert not (tmp_path / "out").exists()
+
+
+def test_cli_reports_malformed_csv_without_traceback(tmp_path: Path, capsys):
+    source = tmp_path / "malformed.csv"
+    source.write_text(
+        'customer_id,full_name,email,joined_on,lifetime_value\n'
+        'C-01,"Ada Lovelace,ada@example.com,2024-01-15,125.50\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main([str(source), "--output-dir", str(tmp_path / "out")])
+
+    captured = capsys.readouterr()
+    assert error.value.code == 2
+    assert "Invalid CSV format" in captured.err
+    assert "Traceback" not in captured.err
