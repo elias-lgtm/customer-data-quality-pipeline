@@ -2,9 +2,9 @@ import csv
 import json
 from pathlib import Path
 
-from pipeline import ingest, main
-
 import pytest
+
+from pipeline import ingest, main
 
 
 FIELDNAMES = [
