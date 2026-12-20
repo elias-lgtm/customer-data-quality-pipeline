@@ -54,7 +54,10 @@ def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
 
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source, strict=True)
-        fieldnames = reader.fieldnames or []
+        try:
+            fieldnames = reader.fieldnames or []
+        except csv.Error as error:
+            raise ValueError(f"Invalid CSV format: {error}") from error
         required = {"customer_id", "full_name", "email", "joined_on", "lifetime_value"}
 
         if len(fieldnames) != len(set(fieldnames)):
