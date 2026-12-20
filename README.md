@@ -27,6 +27,25 @@ This project demonstrates practical data validation, defensive input handling, f
 - **Reporting:** records input, accepted, and rejected row counts, plus rejection reasons.
 - **Automated checks:** pytest test suite and GitHub Actions workflow on pushes and pull requests to `main`.
 
+## Architecture
+
+The pipeline reads a CSV file, validates and normalizes each record, checks for duplicates, and separates accepted records from rejected ones. It then writes the clean data, quarantine records, and quality summary as separate outputs.
+
+```mermaid
+flowchart TD
+    A[Customer CSV input] --> B[CSV reader and header checks]
+    B --> C[Pydantic field validation]
+    C --> D[Normalize IDs and emails]
+    D --> E[Duplicate detection]
+    E --> F{Record valid and unique?}
+    F -- Yes --> G[Accepted records]
+    F -- No --> H[Rejected records with line and reason]
+    G --> I[customers_clean.csv]
+    H --> J[customers_quarantine.json]
+    G --> K[Quality summary]
+    H --> K
+    K --> L[quality_report.json]
+```
 ## Project structure
 
 ```text
