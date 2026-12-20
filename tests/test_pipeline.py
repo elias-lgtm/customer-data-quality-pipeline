@@ -184,6 +184,26 @@ def test_pipeline_quarantines_rows_with_extra_values(tmp_path: Path):
     assert "more values than the header" in quarantine[0]["reason"]
 
 
+def test_pipeline_quarantines_rows_with_missing_values(tmp_path: Path):
+    source = tmp_path / "customers.csv"
+    source.write_text(
+        "customer_id,full_name,email,joined_on,lifetime_value\n"
+        "C-01,Ada Lovelace,ada@example.com,2024-01-15\n",
+        encoding="utf-8",
+    )
+
+    report = ingest(source, tmp_path / "out")
+
+    assert report["accepted_rows"] == 0
+    assert report["rejected_rows"] == 1
+    quarantine = json.loads(
+        (tmp_path / "out" / "customers_quarantine.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert quarantine[0]["line"] == 2
+    assert "lifetime_value" in quarantine[0]["reason"]
+
 def test_duplicate_csv_headers_are_rejected_before_processing(tmp_path: Path):
     source = tmp_path / "duplicate-headers.csv"
     source.write_text(
