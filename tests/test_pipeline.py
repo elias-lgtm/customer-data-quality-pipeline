@@ -1,6 +1,7 @@
+from pathlib import Path
+
 import csv
 import json
-from pathlib import Path
 
 import pytest
 
@@ -204,6 +205,7 @@ def test_pipeline_quarantines_rows_with_missing_values(tmp_path: Path):
     )
     assert quarantine[0]["line"] == 2
     assert "lifetime_value" in quarantine[0]["reason"]
+
 
 def test_duplicate_csv_headers_are_rejected_before_processing(tmp_path: Path):
     source = tmp_path / "duplicate-headers.csv"
