@@ -53,7 +53,7 @@ def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
     reasons: Counter[str] = Counter()
 
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
-        reader = csv.DictReader(source)
+        reader = csv.DictReader(source, strict=True)
         fieldnames = reader.fieldnames or []
         required = {"customer_id", "full_name", "email", "joined_on", "lifetime_value"}
 
@@ -64,28 +64,31 @@ def ingest(input_path: Path, output_dir: Path) -> dict[str, Any]:
             missing = sorted(required - set(fieldnames))
             raise ValueError(f"Missing required CSV columns: {', '.join(missing)}")
 
-        for line_number, raw in enumerate(reader, start=2):
-            try:
-                if None in raw:
-                    raise ValueError("row contains more values than the header")
+        try:
+            for line_number, raw in enumerate(reader, start=2):
+                try:
+                    if None in raw:
+                        raise ValueError("row contains more values than the header")
 
-                record = CustomerRecord.model_validate(raw)
-                if record.customer_id in seen_ids:
-                    raise ValueError("duplicate customer_id")
-                if record.email in seen_emails:
-                    raise ValueError("duplicate email")
+                    record = CustomerRecord.model_validate(raw)
+                    if record.customer_id in seen_ids:
+                        raise ValueError("duplicate customer_id")
+                    if record.email in seen_emails:
+                        raise ValueError("duplicate email")
 
-                seen_ids.add(record.customer_id)
-                seen_emails.add(record.email)
-                accepted.append(record)
-            except ValidationError as error:
-                reason = _validation_reason(error)
-                reasons[reason] += 1
-                rejected.append({"line": line_number, "reason": reason, "row": raw})
-            except ValueError as error:
-                reason = str(error)
-                reasons[reason] += 1
-                rejected.append({"line": line_number, "reason": reason, "row": raw})
+                    seen_ids.add(record.customer_id)
+                    seen_emails.add(record.email)
+                    accepted.append(record)
+                except ValidationError as error:
+                    reason = _validation_reason(error)
+                    reasons[reason] += 1
+                    rejected.append({"line": line_number, "reason": reason, "row": raw})
+                except ValueError as error:
+                    reason = str(error)
+                    reasons[reason] += 1
+                    rejected.append({"line": line_number, "reason": reason, "row": raw})
+        except csv.Error as error:
+            raise ValueError(f"Invalid CSV format: {error}") from error
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
